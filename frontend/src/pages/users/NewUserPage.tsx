@@ -1,14 +1,12 @@
-import React, { FormEvent, useState } from "react";
+import React, { ChangeEvent, useState } from "react";
 import {
 	Alert,
 	Box,
 	Button,
 	Card,
 	CardContent,
-	FormControlLabel,
 	MenuItem,
 	Stack,
-	Switch,
 	TextField,
 	Typography,
 } from "@mui/material";
@@ -16,42 +14,43 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import PersonAddAlt1OutlinedIcon from "@mui/icons-material/PersonAddAlt1Outlined";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { UserRecord } from "./usersData";
+import { saveMockUser } from "./mockUsers";
 
 export function NewUserPage() {
 	const navigate = useNavigate();
-	const [active, setActive] = useState(true);
-	const [channels, setChannels] = useState({
-		maintenance: true,
-		fines: true,
-		telemetry: false,
-	});
 	const [error, setError] = useState("");
 
-	const submit = (event: FormEvent<HTMLFormElement>) => {
+	const submit = (event: ChangeEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const form = new FormData(event.currentTarget);
-		const firstName = String(form.get("firstName") || "").trim();
-		const lastName = String(form.get("lastName") || "").trim();
-		const email = String(form.get("email") || "").trim();
-		const phone = String(form.get("phone") || "").trim();
+		const firstName = JSON.stringify(form.get("firstName") || "").trim();
+		const lastName = JSON.stringify(form.get("lastName") || "").trim();
+		const email = JSON.stringify(form.get("email") || "")
+			.trim()
+			.toLocaleLowerCase("uk");
+		const phone = JSON.stringify(form.get("phone") || "").trim();
 		if (!firstName || !lastName || !email || !phone) {
 			setError("Заповніть обов’язкові поля, позначені зірочкою.");
 			return;
 		}
-		const middleName = String(form.get("middleName") || "").trim();
+		const middleName = JSON.stringify(form.get("middleName") || "").trim();
+		const role = JSON.stringify(form.get("role") || "Водій");
 		const initials =
 			`${lastName[0] || ""}${firstName[0] || ""}`.toLocaleUpperCase("uk");
 		const created: UserRecord = {
-			id: `USR-${Math.floor(1000 + Math.random() * 9000)}`,
+			createdAt: "", updatedAt: "",
+			id: `USR-${Date.now().toString().slice(-6)}`,
 			name: [firstName, middleName, lastName].filter(Boolean).join(" "),
 			email,
 			phone,
 			vehicles: 0,
-			status: active ? "Активний" : "Заблокований",
+			status: "AwaitingConfirmation",
 			lastEvent: "Профіль створено",
 			initials,
+			role
 		};
-		navigate("/users", { state: { newUser: created } });
+		saveMockUser(created);
+		void navigate("/users", { state: { created: true } });
 	};
 
 	return (
@@ -66,16 +65,15 @@ export function NewUserPage() {
 				color="inherit"
 				sx={{ alignSelf: "flex-start" }}
 			>
-				До реєстру користувачів
+				To users registry
 			</Button>
 			<Box>
-				<Typography variant="h4">Створення користувача</Typography>
+				<Typography variant="h4">Create User</Typography>
 				<Typography
 					color="text.secondary"
 					sx={{ mt: 1 }}
 				>
-					Зареєструйте нового власника або водія для подальшої прив’язки
-					транспортних засобів.
+					Create user profile and define his role in the system.
 				</Typography>
 			</Box>
 			<form onSubmit={submit}>
@@ -96,9 +94,9 @@ export function NewUserPage() {
 										01
 									</Typography>
 									<Box>
-										<Typography variant="h6">Основна інформація</Typography>
+										<Typography variant="h6">Main Information</Typography>
 										<Typography variant="caption">
-											Контактні дані профілю
+											Contact profile information
 										</Typography>
 									</Box>
 								</Stack>
@@ -127,7 +125,7 @@ export function NewUserPage() {
 										name="email"
 										label="Email"
 										type="email"
-										helperText="For login"
+										helperText="For loging"
 									/>
 									<TextField
 										required
@@ -155,9 +153,9 @@ export function NewUserPage() {
 										02
 									</Typography>
 									<Box>
-										<Typography variant="h6">Статус та роль</Typography>
+										<Typography variant="h6">Status and Role</Typography>
 										<Typography variant="caption">
-											Рівень доступу до платформи
+											Access level to the platform
 										</Typography>
 									</Box>
 								</Stack>
@@ -175,7 +173,7 @@ export function NewUserPage() {
 									<TextField
 										select
 										name="role"
-										label="Роль"
+										label="Role"
 										defaultValue="Водій"
 									>
 										<MenuItem value="Власник ТЗ">Власник ТЗ</MenuItem>
@@ -184,27 +182,6 @@ export function NewUserPage() {
 											Менеджер автопарку
 										</MenuItem>
 									</TextField>
-									<FormControlLabel
-										control={
-											<Switch
-												checked={active}
-												onChange={(event) => setActive(event.target.checked)}
-											/>
-										}
-										label={
-											<Box>
-												<Typography
-													variant="body2"
-													color="text.primary"
-												>
-													Активний акаунт
-												</Typography>
-												<Typography variant="caption">
-													Доступ до системи дозволено
-												</Typography>
-											</Box>
-										}
-									/>
 								</Box>
 							</Stack>
 						</CardContent>
@@ -220,14 +197,14 @@ export function NewUserPage() {
 							to="/users"
 							color="inherit"
 						>
-							Скасувати
+							Cancel
 						</Button>
 						<Button
 							type="submit"
 							variant="contained"
 							startIcon={<PersonAddAlt1OutlinedIcon />}
 						>
-							Створити користувача
+							Create User
 						</Button>
 					</Stack>
 				</Stack>

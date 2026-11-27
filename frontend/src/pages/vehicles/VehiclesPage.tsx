@@ -11,8 +11,7 @@ export function VehiclesPage() {
 			>
 				Vehicles
 			</Typography>
-			{/*<PageHeader title="Користувачі" />*/}
-			{/*<UsersTable />*/}
+		{/*	*/}
 		</>
 	);
 }

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-	Avatar,
 	Alert,
+	Avatar,
 	Box,
 	Button,
 	Card,
@@ -31,13 +31,13 @@ import DirectionsCarOutlinedIcon from "@mui/icons-material/DirectionsCarOutlined
 import HourglassTopOutlinedIcon from "@mui/icons-material/HourglassTopOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import BuildOutlinedIcon from "@mui/icons-material/BuildOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
-import { Link as RouterLink } from "react-router-dom";
-import { getUsers } from "../../api";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 import { User } from "../../types/users";
 import { UserRecord, UserStatus } from "./usersData";
+import { getMockUsers } from "./mockUsers";
+import { getUsersWithVehicles } from "../../api/users.api";
 
 const PAGE_SIZE = 5;
 
@@ -47,13 +47,13 @@ function MetricCard({
 	caption,
 	icon,
 	color,
-}: {
+}: Readonly<{
 	title: string;
 	value: string;
 	caption: string;
 	icon: React.ReactNode;
 	color: string;
-}) {
+}>) {
 	return (
 		<Card sx={{ flex: "1 1 205px", minWidth: 180 }}>
 			<CardContent sx={{ p: "20px !important" }}>
@@ -84,56 +84,99 @@ function MetricCard({
 }
 
 function statusColor(status: UserStatus): "success" | "warning" | "error" {
-	if (status === "Активний") return "success";
-	return status === "На перевірці" ? "warning" : "error";
+	if (status === "Active") return "success";
+	return status === "AwaitingConfirmation" ? "warning" : "error";
 }
 
+function lastEventIcon(lastEvent: string) {
+	const normalizedEvent = lastEvent.toLowerCase();
+
+	if (normalizedEvent.includes("то")) {
+		return (
+			<BuildOutlinedIcon
+				fontSize="small"
+				color="warning"
+			/>
+		);
+	}
+
+	if (normalizedEvent.includes("штраф")) {
+		return (
+			<ReceiptLongOutlinedIcon
+				fontSize="small"
+				color="error"
+			/>
+		);
+	}
+
+	return (
+		<VerifiedUserOutlinedIcon
+			fontSize="small"
+			color="success"
+		/>
+	);
+}
 export function UsersPage() {
-	const [users, setUsers] = useState<UserRecord[]>([]);
+	const location = useLocation();
+	const [users, setUsers] = useState<UserRecord[]>(() => getMockUsers());
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState("");
 
 	useEffect(() => {
 		let active = true;
-		getUsers()
+		getUsersWithVehicles()
 			.then((response: User[]) => {
 				if (!active) return;
-				setUsers(response.map(toUserRecord));
+				setUsers([...getMockUsers(), ...response.map(toUserRecord)]);
 			})
 			.catch(() => {
-				if (active) setLoadError("Не вдалося завантажити користувачів. Спробуйте оновити сторінку.");
+				if (active)
+					setLoadError(
+						"Не вдалося завантажити користувачів. Спробуйте оновити сторінку."
+					);
 			})
 			.finally(() => {
 				if (active) setLoading(false);
 			});
-		return () => { active = false; };
+		return () => {
+			active = false;
+		};
 	}, []);
 	const [search, setSearch] = useState("");
-	const [status, setStatus] = useState("Усі");
-	const [vehicleCount, setVehicleCount] = useState("Усі");
+	const [status, setStatus] = useState("All");
+	const [vehicleCount, setVehicleCount] = useState("All");
 	const [page, setPage] = useState(1);
 
-	const filteredUsers = useMemo(
-		() =>
-			users.filter((user) => {
-				const query = search.trim().toLocaleLowerCase("uk");
-				const matchesSearch =
-					!query ||
-					`${user.name} ${user.email} ${user.phone} ${user.id}`
-						.toLocaleLowerCase("uk")
-						.includes(query);
-				const matchesStatus = status === "Усі" || user.status === status;
-				const matchesVehicles =
-					vehicleCount === "Усі" ||
-					(vehicleCount === "Без ТЗ"
-						? user.vehicles === 0
-						: vehicleCount === "1–2 авто"
-							? user.vehicles >= 1 && user.vehicles <= 2
-							: user.vehicles >= 3);
-				return matchesSearch && matchesStatus && matchesVehicles;
-			}),
-		[users, search, status, vehicleCount]
-	);
+	const filteredUsers = useMemo(() => {
+		return users.filter((user) => {
+			const query = search.trim().toLocaleLowerCase("uk");
+			const matchesSearch =
+				!query ||
+				`${user.name} ${user.email} ${user.phone} ${user.id}`
+					.toLocaleLowerCase("uk")
+					.includes(query);
+			const matchesStatus = status === "All" || user.status === status;
+			let matchesVehicles: boolean;
+
+			switch (vehicleCount) {
+				case "All":
+					matchesVehicles = true;
+					break;
+
+				case "Without vehicle":
+					matchesVehicles = user.vehicles === 0;
+					break;
+
+				case "1–2 vehicles":
+					matchesVehicles = user.vehicles >= 1 && user.vehicles <= 2;
+					break;
+
+				default:
+					matchesVehicles = user.vehicles >= 3;
+			}
+			return matchesSearch && matchesStatus && matchesVehicles;
+		});
+	}, [users, search, status, vehicleCount]);
 	const pageCount = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE));
 	const visibleUsers = filteredUsers.slice(
 		(page - 1) * PAGE_SIZE,
@@ -142,16 +185,21 @@ export function UsersPage() {
 
 	const resetFilters = () => {
 		setSearch("");
-		setStatus("Усі");
-		setVehicleCount("Усі");
+		setStatus("All");
+		setVehicleCount("All");
 		setPage(1);
 	};
-	const updateStatus = (id: string, nextStatus: UserStatus) =>
-		setUsers((current) =>
-			current.map((user) =>
-				user.id === id ? { ...user, status: nextStatus } : user
-			)
-		);
+
+	const now = new Date();
+
+	const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+	const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+
+	const newUsersThisMonth = users.filter((user) => {
+		const createdAt = new Date(user.createdAt);
+
+		return createdAt >= startOfMonth && createdAt < startOfNextMonth;
+	}).length;
 
 	function toUserRecord(user: User): UserRecord {
 		const name = user.email.split("@")[0].replace(/[._-]+/g, " ");
@@ -160,10 +208,20 @@ export function UsersPage() {
 			name,
 			email: user.email,
 			phone: "—",
-			vehicles: 0,
-			status: user.emailVerified ? "Активний" : "На перевірці",
-			lastEvent: user.emailVerified ? "Email підтверджено" : "Очікує підтвердження email",
-			initials: name.split(" ").map((part) => part[0] ?? "").join("").slice(0, 2).toLocaleUpperCase("uk"),
+			vehicles: user.vehicles?.length ?? 0,
+			status: user.emailVerified ? "Active" : "AwaitingConfirmation",
+			lastEvent: user.emailVerified
+				? "Email підтверджено"
+				: "Очікує підтвердження email",
+			initials: name
+				.split(" ")
+				.map((part) => part[0] ?? "")
+				.join("")
+				.slice(0, 2)
+				.toLocaleUpperCase("uk"),
+			role: user.role.charAt(0).toUpperCase() + user.role.slice(1),
+			updatedAt: user.updatedAt,
+			createdAt: user.createdAt,
 		};
 	}
 
@@ -209,47 +267,74 @@ export function UsersPage() {
 					startIcon={<AddIcon />}
 					sx={{ whiteSpace: "nowrap" }}
 				>
-					Додати користувача
+					Create user
 				</Button>
 			</Box>
+			{location.state?.created && (
+				<Alert severity="success">
+					Користувача створено. Запис збережено в локальному мок-сховищі.
+				</Alert>
+			)}
 
 			<Stack
 				direction="row"
 				sx={{ flexWrap: "wrap", gap: 2 }}
 			>
 				<MetricCard
-					title="Всього користувачів"
-					value="1 248"
-					caption="↑ 4.2% за місяць"
+					title="All users"
+					value={users.length.toString()}
+					caption={`↑ ${newUsersThisMonth}% per month`}
 					icon={<GroupOutlinedIcon />}
 					color="#60a5fa"
 				/>
 				<MetricCard
-					title="Активні"
-					value="1 180"
-					caption="94.5% від усіх"
+					title="Active"
+					value={users
+						.filter((user) => user.status === "Active")
+						.length.toString()}
+					caption={`${(users.filter((user) => user.status === "Active").length / users.length).toFixed(1)}% of all`}
 					icon={<VerifiedUserOutlinedIcon />}
 					color="#34d399"
 				/>
 				<MetricCard
-					title="З прив'язаними ТЗ"
+					title="З прив'язаними транспортним засобом"
 					value="942"
-					caption="75.4% покриття"
+					caption="75.4% coverage"
 					icon={<DirectionsCarOutlinedIcon />}
 					color="#a78bfa"
 				/>
 				<MetricCard
-					title="Очікують підтвердження"
-					value="68"
-					caption="Потребують уваги"
+					title="Awaiting confirmation"
+					value={users
+						.filter(
+							(user) =>
+								user.status === "AwaitingConfirmation" ||
+								user.lastEvent != "EmailVerification"
+						)
+						.length.toString()}
+					caption="Require attention"
 					icon={<HourglassTopOutlinedIcon />}
 					color="#fbbf24"
 				/>
 			</Stack>
 
 			<Card>
-				{loadError && <Alert severity="error" sx={{ m: 2 }}>{loadError}</Alert>}
-				{loading && <Typography role="status" sx={{ p: 2 }}>Завантаження користувачів…</Typography>}
+				{loadError && (
+					<Alert
+						severity="error"
+						sx={{ m: 2 }}
+					>
+						{loadError}
+					</Alert>
+				)}
+				{loading && (
+					<Typography
+						role="status"
+						sx={{ p: 2 }}
+					>
+						Завантаження користувачів…
+					</Typography>
+				)}
 				<Box
 					sx={{
 						p: 2,
@@ -288,12 +373,13 @@ export function UsersPage() {
 								setStatus(event.target.value);
 								setPage(1);
 							}}
-							aria-label="Статус"
+							aria-label="Status"
 						>
-							<MenuItem value="Усі">Статус: Усі</MenuItem>
-							<MenuItem value="Активний">Активний</MenuItem>
-							<MenuItem value="На перевірці">На перевірці</MenuItem>
-							<MenuItem value="Заблокований">Заблокований</MenuItem>
+							<MenuItem value="All">Status: All</MenuItem>
+							<MenuItem value="Active">Active</MenuItem>
+							<MenuItem value="AwaitingConfirmation">
+								Awaiting Confirmation
+							</MenuItem>
 						</Select>
 					</FormControl>
 					<FormControl
@@ -306,31 +392,31 @@ export function UsersPage() {
 								setVehicleCount(event.target.value);
 								setPage(1);
 							}}
-							aria-label="Кількість ТЗ"
+							aria-label="Count Vehicles"
 						>
-							<MenuItem value="Усі">Кількість ТЗ: Усі</MenuItem>
-							<MenuItem value="Без ТЗ">Без ТЗ</MenuItem>
-							<MenuItem value="1–2 авто">1–2 авто</MenuItem>
-							<MenuItem value="3+ авто">3+ авто</MenuItem>
+							<MenuItem value="All">Count Vehicles: All</MenuItem>
+							<MenuItem value="Without vehicle">Without vehicle</MenuItem>
+							<MenuItem value="1–2 vehicles">1–2 vehicles</MenuItem>
+							<MenuItem value="3+ vehicles">3+ vehicles</MenuItem>
 						</Select>
 					</FormControl>
 					<Button
 						color="inherit"
 						onClick={resetFilters}
 					>
-						Скинути
+						Reset
 					</Button>
 				</Box>
 				<TableContainer sx={{ overflowX: "auto" }}>
 					<Table sx={{ minWidth: 930 }}>
 						<TableHead>
 							<TableRow>
-								<TableCell>Користувач</TableCell>
-								<TableCell>Телефон</TableCell>
+								<TableCell>User</TableCell>
+								<TableCell>Role</TableCell>
 								<TableCell>Кількість ТЗ</TableCell>
-								<TableCell>Статус</TableCell>
-								<TableCell>Останнє сповіщення RabbitMQ</TableCell>
-								<TableCell align="right">Дії</TableCell>
+								<TableCell>Status</TableCell>
+								<TableCell>Verified Email</TableCell>
+								<TableCell align="right">Actions</TableCell>
 							</TableRow>
 						</TableHead>
 						<TableBody>
@@ -367,15 +453,15 @@ export function UsersPage() {
 											</Box>
 										</Stack>
 									</TableCell>
-									<TableCell sx={{ whiteSpace: "nowrap" }}>
-										{user.phone}
+									<TableCell>
+										<Typography variant="caption">{user.role}</Typography>
 									</TableCell>
 									<TableCell>
 										<Chip
 											size="small"
 											variant="outlined"
 											icon={<DirectionsCarOutlinedIcon />}
-											label={`${user.vehicles} ${user.vehicles === 1 ? "авто" : "авто"}`}
+											label={`${user.vehicles <= 1 ? user.vehicles + " vehicle" : user.vehicles + " vehicles"} `}
 										/>
 									</TableCell>
 									<TableCell>
@@ -391,22 +477,7 @@ export function UsersPage() {
 											spacing={1}
 											sx={{ alignItems: "center", color: "text.secondary" }}
 										>
-											{user.lastEvent.toLowerCase().includes("то") ? (
-												<BuildOutlinedIcon
-													fontSize="small"
-													color="warning"
-												/>
-											) : user.lastEvent.toLowerCase().includes("штраф") ? (
-												<ReceiptLongOutlinedIcon
-													fontSize="small"
-													color="error"
-												/>
-											) : (
-												<VerifiedUserOutlinedIcon
-													fontSize="small"
-													color="success"
-												/>
-											)}
+											{lastEventIcon(user.lastEvent)}
 											<Typography variant="body2">{user.lastEvent}</Typography>
 										</Stack>
 									</TableCell>
@@ -427,20 +498,6 @@ export function UsersPage() {
 												aria-label={`Редагувати ${user.name}`}
 											>
 												<EditOutlinedIcon fontSize="small" />
-											</IconButton>
-											<IconButton
-												size="small"
-												aria-label={`Змінити статус ${user.name}`}
-												onClick={() =>
-													updateStatus(
-														user.id,
-														user.status === "Заблокований"
-															? "Активний"
-															: "Заблокований"
-													)
-												}
-											>
-												<MoreHorizIcon fontSize="small" />
 											</IconButton>
 										</Stack>
 									</TableCell>

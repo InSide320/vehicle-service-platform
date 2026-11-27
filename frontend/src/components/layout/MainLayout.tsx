@@ -52,15 +52,6 @@ export const MainLayout = () => {
 							}}
 						/>
 						<Box sx={{ flexGrow: 1 }} />
-						{/*<IconButton aria-label="Сповіщення">*/}
-						{/*	<Badge*/}
-						{/*		badgeContent={3}*/}
-						{/*		color="error"*/}
-						{/*	>*/}
-						{/*		<NotificationsNoneOutlinedIcon />*/}
-						{/*	</Badge>*/}
-						{/*</IconButton>*/}
-						{/* LOGIN */}
 						<Stack
 							direction="row"
 							spacing={1}

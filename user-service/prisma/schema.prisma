@@ -27,14 +27,3 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime? @updatedAt
 }
-
-// model Vehicle {
-//   id        Int       @id @default(autoincrement())
-//   make      String    @default("Unknown")
-//   model     String    @default("Unknown")
-//   year      Int?
-//   userId    Int
-//   user      User      @relation(fields: [userId], references: [id])
-//   createdAt DateTime  @default(now())
-//   updatedAt DateTime? @updatedAt
-// }

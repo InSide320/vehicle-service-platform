@@ -10,3 +10,8 @@ export const getUsers = async ():Promise<User[]> => {
 	const response = await api.get<User[]>("/users");
 	return response.data;
 }
+
+export const getUsersWithVehicles = async ():Promise<User[]> => {
+	const response = await api.get<User[]>("/users/with-vehicles");
+	return response.data;
+}

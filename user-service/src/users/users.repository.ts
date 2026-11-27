@@ -5,6 +5,7 @@ import { PrismaService } from "../prisma/index.js";
 import { normalize, toUser } from "../common/utils/users.utils.js";
 import { Role } from "../generated/prisma/enums.js";
 import { CreateUserHashDto } from "./dto/create-user.dto.js";
+import { UpdateUserRoleDto } from "./dto/update-user-role.dto.js";
 
 @Injectable()
 export class UsersRepository {
@@ -65,6 +66,17 @@ export class UsersRepository {
 		}
 		user.email = normalize(email);
 		user.emailVerified = false;
+		user.updatedAt = new Date();
+		await this.prisma.user.update({ where: { id }, data: user });
+		return toUser(user);
+	}
+
+	async updateUserRole(id: string, dto: UpdateUserRoleDto): Promise<User | null> {
+		const user = await this.prisma.user.findUnique({ where: { id } });
+		if (!user) {
+			return null;
+		}
+		user.role = dto.Role;
 		user.updatedAt = new Date();
 		await this.prisma.user.update({ where: { id }, data: user });
 		return toUser(user);
