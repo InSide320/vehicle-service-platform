@@ -36,6 +36,14 @@ export class VehiclesService {
 		});
 	}
 
+	async findVehiclesByUsers(userIds: string[]) {
+		return this.prisma.vehicle.findMany({
+			where: {
+				userId: { in: userIds },
+			},
+		});
+	}
+
 	async findVehiclesByUser(userId: string) {
 		return await this.prisma.vehicle.findMany({
 			where: {
@@ -69,7 +77,9 @@ export class VehiclesService {
 	}
 
 	async removeForUser(id: string, userId: string) {
-		const result = await this.prisma.vehicle.deleteMany({ where: { id, userId } });
+		const result = await this.prisma.vehicle.deleteMany({
+			where: { id, userId },
+		});
 		if (result.count === 0) {
 			throw new RpcException({ statusCode: 404, message: "Vehicle not found" });
 		}
