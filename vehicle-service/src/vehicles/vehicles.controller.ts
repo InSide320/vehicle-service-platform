@@ -19,6 +19,11 @@ export class VehiclesController {
 		return this.vehiclesService.createVehicleForNewUser(event.data.id);
 	}
 
+	@MessagePattern("get_vehicles_by_users")
+	getVehiclesByUsers(data: { userId: string[] }) {
+		return this.vehiclesService.findVehiclesByUsers(data.userId);
+	}
+
 	@MessagePattern("get_vehicles")
 	getVehiclesByUser(data: { userId: string }) {
 		return this.vehiclesService.findVehiclesByUser(data.userId);

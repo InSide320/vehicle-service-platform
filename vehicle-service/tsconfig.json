@@ -1,8 +1,21 @@
 {
-	"extends": "../tsconfig.base.json",
 	"compilerOptions": {
+		"target": "es2022",
+		"module": "node16",
+		"moduleResolution": "node16",
+		"esModuleInterop": true,
+		"types": ["node"],
+		"forceConsistentCasingInFileNames": true,
+		"strict": true,
+		"strictNullChecks": true,
+		"noImplicitAny": true,
+		"strictFunctionTypes": true,
+		"strictPropertyInitialization": true,
+		"skipLibCheck": true,
+		"experimentalDecorators": true,
+		"emitDecoratorMetadata": true,
 		"rootDir": "./src",
-		"outDir": "./dist",
+		"outDir": "./dist"
 	},
 	"include": ["src/**/*.ts"],
 	"exclude": ["node_modules", "dist", "test"]

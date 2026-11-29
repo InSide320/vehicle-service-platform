@@ -1,9 +1,9 @@
 import {
 	BadRequestException,
 	HttpException,
-	InternalServerErrorException,
 	Inject,
 	Injectable,
+	InternalServerErrorException,
 	NotFoundException,
 } from "@nestjs/common";
 import { isUUID } from "class-validator";
@@ -11,10 +11,11 @@ import { UsersRepository } from "./users.repository.js";
 import { UpdateUserPasswordDto } from "./dto/update-user-password.dto.js";
 import { CreateUserDto, CreateUserHashDto } from "./dto/create-user.dto.js";
 import { ClientProxy } from "@nestjs/microservices";
-import { firstValueFrom } from "rxjs";
 import type { Observable } from "rxjs";
+import { firstValueFrom } from "rxjs";
 import { CreateVehicleDto } from "./dto/create-vehicle.dto.js";
 import { UpdateVehicleDto } from "./dto/update-vehicle.dto.js";
+import { UpdateUserRoleDto } from "./dto/update-user-role.dto.js";
 
 @Injectable()
 export class UsersService {
@@ -36,6 +37,32 @@ export class UsersService {
 		return await this.userRepository.findAll();
 	}
 
+	async findAllWithVehicles() {
+		const users = await this.userRepository.findAll();
+		const userIds = users.map(({ id }) => id);
+
+		const vehicles = userIds.length
+			? await this.requestVehicleService(() =>
+					this.vehicleServiceClient.send("get_vehicles_by_users", {
+						userId: userIds,
+					})
+				)
+			: [];
+
+		const vehiclesByUserId = new Map<string, typeof vehicles>();
+
+		for (const vehicle of vehicles) {
+			const userVehicles = vehiclesByUserId.get(vehicle.userId) ?? [];
+			userVehicles.push(vehicle);
+			vehiclesByUserId.set(vehicle.userId, userVehicles);
+		}
+
+		return users.map((user) => ({
+			...user,
+			vehicles: vehiclesByUserId.get(user.id) ?? [],
+		}));
+	}
+
 	async findOne(id: string) {
 		if (!isUUID(id)) {
 			throw new BadRequestException("Invalid user id");
@@ -51,9 +78,14 @@ export class UsersService {
 	async updateEmail(id: string, email: string) {
 		return await this.userRepository.updateEmail(id, email);
 	}
+
 	async updatePassword(id: string, dto: UpdateUserPasswordDto) {
 		const hashedPassword: string = dto.newPassword;
 		return await this.userRepository.updatePasswordHash(id, hashedPassword);
+	}
+
+	async updateUserRole(id: string, dto: UpdateUserRoleDto) {
+		return await this.userRepository.updateUserRole(id, dto);
 	}
 
 	async remove(id: string) {
@@ -87,7 +119,11 @@ export class UsersService {
 		vehicleId: string,
 		dto: UpdateVehicleDto
 	) {
-		if (Object.keys(dto).length === 0) {
+		const data: UpdateVehicleDto = {};
+		if (dto.make !== undefined) data.make = dto.make;
+		if (dto.model !== undefined) data.model = dto.model;
+		if (dto.year !== undefined) data.year = dto.year;
+		if (Object.keys(data).length === 0) {
 			throw new BadRequestException(
 				"At least one vehicle field must be provided"
 			);
@@ -96,7 +132,7 @@ export class UsersService {
 			this.vehicleServiceClient.send("update_vehicle", {
 				id: vehicleId,
 				userId,
-				data: dto,
+				data,
 			})
 		);
 	}

@@ -8,6 +8,7 @@ import { EmailVerificationController } from "./email-verification.controller.js"
 import { ClientsModule, Transport } from "@nestjs/microservices";
 import { ConfigService } from "@nestjs/config";
 import { RedisSessionStore } from "../redis/redis-session.store.js";
+import { RolesGuard } from "../common/guards/roles.guard.js";
 
 @Module({
 	imports: [
@@ -33,6 +34,12 @@ import { RedisSessionStore } from "../redis/redis-session.store.js";
 		]),
 	],
 	controllers: [AuthController, EmailVerificationController],
-	providers: [RedisSessionStore, SessionAuth, CredentialsService, EmailVerificationMailer],
+	providers: [
+		RedisSessionStore,
+		SessionAuth,
+		CredentialsService,
+		EmailVerificationMailer,
+		RolesGuard,
+	],
 })
 export class AuthModule {}

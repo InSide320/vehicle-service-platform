@@ -6,6 +6,7 @@ import { UsersRepository } from "./users.repository.js";
 import { UsersService } from "./users.service.js";
 import { ClientsModule, Transport } from "@nestjs/microservices";
 import { ConfigService } from "@nestjs/config";
+import { RolesGuard } from "../common/guards/roles.guard.js";
 
 @Module({
 	imports: [
@@ -31,7 +32,7 @@ import { ConfigService } from "@nestjs/config";
 		]),
 	],
 	controllers: [UsersController],
-	providers: [UsersRepository, UsersService],
+	providers: [UsersRepository, UsersService, RolesGuard],
 	exports: [UsersRepository],
 })
 export class UsersModule implements NestModule {
