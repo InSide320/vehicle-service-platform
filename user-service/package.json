@@ -7,10 +7,13 @@
 	"scripts": {
 		"start": "nest start",
 		"start:dev": "nest start --watch",
+		"build": "nest build",
+		"start:prod": "node dist/main.js",
 		"test": "echo \"Error: no test specified\" && exit 1",
 		"migrate:dev": "prisma migrate dev",
 		"migrate:prod": "prisma migrate deploy",
-		"generate": "prisma generate"
+		"generate": "prisma generate",
+		"seed:admin": "tsx prisma/seed-admin.ts"
 	},
 	"private": true,
 	"dependencies": {

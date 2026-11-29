@@ -3,12 +3,25 @@
 
 /node_modules
 /*/node_modules
+**/node_modules
 /dist
+**/dist
+coverage/
+**/coverage/
+**/src/generated/prisma
+*.tsbuildinfo
+*.log
+**/package-lock.json
+**/prisma/migrations/
 *.md
+!README.md
+!docs/*.md
 *-lock*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+!.env.prod.example
 
 package-lock.json
 npm-debug.log*
@@ -21,3 +34,5 @@ yarn-error.log*
 .idea/*
 
 temp
+rabbitmq/mnesia/
+rabbitmq/.erlang.cookie

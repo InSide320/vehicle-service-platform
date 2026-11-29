@@ -1,6 +1,6 @@
-import { createTheme, alpha } from "@mui/material/styles";
+import { alpha, createTheme } from "@mui/material/styles";
 
-// Токени дизайн-системи Obsidian Telemetry
+// Obsidian Telemetry design system tokens
 const COLORS = {
 	background: "#0a0e18", // surface-container-lowest
 	paper: "#171b26", // surface-container-low / default card
@@ -8,15 +8,15 @@ const COLORS = {
 	border: "rgba(255, 255, 255, 0.08)",
 	borderFocus: "#3b82f6",
 
-	// Акценти
-	primary: "#3b82f6", // Синій корпоративний
+	// Accents
+	primary: "#3b82f6", // Corporate blue
 	primaryHover: "#2563eb",
-	secondary: "#10b981", // Зелений (MQ Active / Доставлено / Успіх)
-	warning: "#f59e0b", // Помаранчевий (ТО, попередження)
-	error: "#ef4444", // Червоний (DLQ, Штрафи, помилки)
+	secondary: "#10b981", // Green (MQ Active / Delivered / Success)
+	warning: "#f59e0b", // Orange (vehicle, warning)
+	error: "#ef4444", // Red (DLQ, fines, errors)
 	info: "#38bdf8",
 
-	// Текст
+	// Text
 	textPrimary: "#f1f5f9",
 	textSecondary: "#94a3b8",
 	textDisabled: "#475569",
@@ -72,7 +72,7 @@ export const vehicleServicePlatform = createTheme({
 	},
 
 	shape: {
-		borderRadius: 8, // Єдиний радіус заокруглення
+		borderRadius: 8, // Consistent corner radius
 	},
 
 	typography: {
@@ -116,7 +116,7 @@ export const vehicleServicePlatform = createTheme({
 	},
 
 	components: {
-		// Базові контейнери та картки
+		// Base containers and cards
 		MuiPaper: {
 			defaultProps: {
 				variant: "outlined",
@@ -144,7 +144,7 @@ export const vehicleServicePlatform = createTheme({
 			},
 		},
 
-		// Сайдбар (Drawer)
+		// Sidebar (Drawer)
 		MuiDrawer: {
 			styleOverrides: {
 				paper: {
@@ -154,7 +154,7 @@ export const vehicleServicePlatform = createTheme({
 			},
 		},
 
-		// Верхня панель (AppBar)
+		// Top bar (AppBar)
 		MuiAppBar: {
 			defaultProps: {
 				elevation: 0,
@@ -169,7 +169,7 @@ export const vehicleServicePlatform = createTheme({
 			},
 		},
 
-		// Кнопки
+		// Buttons
 		MuiButton: {
 			defaultProps: {
 				disableElevation: true,
@@ -198,7 +198,7 @@ export const vehicleServicePlatform = createTheme({
 			},
 		},
 
-		// Поля вводу (Inputs & Selects)
+		// Input fields and selects
 		MuiOutlinedInput: {
 			styleOverrides: {
 				root: {
@@ -234,7 +234,7 @@ export const vehicleServicePlatform = createTheme({
 			},
 		},
 
-		// Модальні вікна (Dialog)
+		// Dialogs
 		MuiDialog: {
 			styleOverrides: {
 				paper: {
@@ -272,7 +272,7 @@ export const vehicleServicePlatform = createTheme({
 			},
 		},
 
-		// Чіпи статусів (Chip)
+		// Status chips
 		MuiChip: {
 			styleOverrides: {
 				root: {
@@ -288,7 +288,7 @@ export const vehicleServicePlatform = createTheme({
 			},
 		},
 
-		// Перемикачі (Switch)
+		// Switches
 		MuiSwitch: {
 			styleOverrides: {
 				root: {
@@ -319,7 +319,7 @@ export const vehicleServicePlatform = createTheme({
 			},
 		},
 
-		// Таблиці та списки
+		// Tables and lists
 		MuiTableCell: {
 			styleOverrides: {
 				root: {

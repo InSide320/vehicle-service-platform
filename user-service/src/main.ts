@@ -10,12 +10,15 @@ async function bootstrap() {
 	app.enableShutdownHooks();
 	app.useSecurityHeaders();
 	app.enableCors({
-		origin: ["http://localhost:3000"],
+		origin: (process.env.CORS_ORIGINS ?? "http://localhost:3000")
+			.split(",")
+			.map((origin) => origin.trim())
+			.filter(Boolean),
 		credentials: true,
 	});
 	app.useGlobalPipes(new ValidationPipe());
 	const config = app.get(ConfigService);
-	const port = config.get<string>("PORT") || 3000;
+	const port = config.get<string>("PORT") || 4000;
 	await app.listen(port);
 	console.log(
 		`User service listening on port ${port}` +

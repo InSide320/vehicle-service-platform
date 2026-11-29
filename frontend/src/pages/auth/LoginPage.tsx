@@ -29,23 +29,23 @@ export function LoginPage() {
 			const result = await signIn(email, password);
 
 			if (!result.ok) {
-				setError("Неправильна електронна пошта або пароль");
+				setError("Incorrect email or password");
 				return;
 			}
 
 			const authenticated = await refresh();
 
 			if (!authenticated) {
-				setError("Не вдалося увійти. Спробуйте ще раз.");
+				setError("Failed to sign in. Please try again.");
 				return;
 			}
 
 			await navigate("/users", { replace: true });
 		} catch (err) {
 			if (axios.isAxiosError(err) && err.response?.status === 401) {
-				setError("Неправильна електронна пошта або пароль.");
+				setError("Incorrect email or password.");
 			} else {
-				setError("Не вдалося увійти. Спробуйте ще раз.");
+				setError("Failed to sign in. Please try again.");
 			}
 		} finally {
 			setLoading(false);
@@ -64,7 +64,7 @@ export function LoginPage() {
 					component="h1"
 					sx={{ mb: 3 }}
 				>
-					Вхід
+					Sign in
 				</Typography>
 
 				{error && (
@@ -77,7 +77,7 @@ export function LoginPage() {
 				)}
 
 				<TextField
-					label="Електронна пошта"
+					label="Email address"
 					type="email"
 					autoComplete="email"
 					value={email}
@@ -88,7 +88,7 @@ export function LoginPage() {
 				/>
 
 				<TextField
-					label="Пароль"
+					label="Password"
 					type="password"
 					autoComplete="current-password"
 					value={password}
@@ -105,7 +105,7 @@ export function LoginPage() {
 					disabled={loading}
 					sx={{ mt: 2 }}
 				>
-					{loading ? "Вхід..." : "Увійти"}
+					{loading ? "Sign in..." : "Sign in"}
 				</Button>
 			</Paper>
 		</Box>

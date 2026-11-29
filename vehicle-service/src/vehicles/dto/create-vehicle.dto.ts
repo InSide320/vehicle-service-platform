@@ -22,6 +22,8 @@ export class CreateVehicleDto {
 	@Min(1886)
 	@Max(new Date().getFullYear() + 1)
 	year?: number | null;
+
+	@IsOptional()
 	@IsUUID()
 	userId!: string;
 }

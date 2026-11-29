@@ -5,8 +5,8 @@ import { useAuth } from "./AuthContext";
 export function GuestOnlyRoute() {
 	const { status } = useAuth();
 
-	if (status === "loading") return <div>Перевіряю сесію...</div>;
-	if (status === "error") return <div>Не вдалося перевірити сесію.</div>;
+	if (status === "loading") return <div>Checking session…</div>;
+	if (status === "error") return <div>Failed to check the session.</div>;
 	if (status === "authenticated") {
 		return (
 			<Navigate

@@ -20,7 +20,7 @@ import { signOut } from "../../../api";
 const DRAWER_WIDTH = 260;
 
 export const Sidebar = () => {
-	const { status, clearAuth } = useAuth();
+	const { status, user, clearAuth } = useAuth();
 	const navigate = useNavigate();
 	const [logoutError, setLogoutError] = useState("");
 	const isAuthenticated = status === "authenticated";
@@ -84,10 +84,13 @@ export const Sidebar = () => {
 			{/* 2. Navigation Section */}
 			<Box sx={{ flexGrow: 1, overflowY: "auto", py: 1 }}>
 				{SIDEBAR_NAV.map((group) => {
+					const availableItems = group.items.filter(
+						(item) => item.path !== "/users/new" || user?.role === "admin"
+					);
 					const items =
 						group.subheader === "FAST ACTIONS"
-							? [...group.items, authItem]
-							: group.items;
+							? [...availableItems, authItem]
+							: availableItems;
 					return (
 						<List
 							key={group.subheader}
@@ -137,7 +140,7 @@ export const Sidebar = () => {
 							boxShadow: "0 0 10px rgba(16,185,129,.6)",
 						}}
 					/>
-					<Typography variant="caption">RabbitMQ: Підключено</Typography>
+					<Typography variant="caption">RabbitMQ: Connected</Typography>
 				</Stack>
 			</Box>
 		</Drawer>

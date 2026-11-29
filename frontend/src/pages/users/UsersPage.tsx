@@ -7,6 +7,10 @@ import {
 	Card,
 	CardContent,
 	Chip,
+	Dialog,
+	DialogActions,
+	DialogContent,
+	DialogTitle,
 	FormControl,
 	IconButton,
 	InputAdornment,
@@ -31,13 +35,12 @@ import DirectionsCarOutlinedIcon from "@mui/icons-material/DirectionsCarOutlined
 import HourglassTopOutlinedIcon from "@mui/icons-material/HourglassTopOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import BuildOutlinedIcon from "@mui/icons-material/BuildOutlined";
-import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import { User } from "../../types/users";
 import { UserRecord, UserStatus } from "./usersData";
-import { getMockUsers } from "./mockUsers";
-import { getUsersWithVehicles } from "../../api/users.api";
+import { deleteUser, getUsersWithVehicles } from "../../api/users.api";
+import { useAuth } from "../auth/AuthContext";
+import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 
 const PAGE_SIZE = 5;
 
@@ -89,36 +92,30 @@ function statusColor(status: UserStatus): "success" | "warning" | "error" {
 }
 
 function lastEventIcon(lastEvent: string) {
-	const normalizedEvent = lastEvent.toLowerCase();
-
-	if (normalizedEvent.includes("то")) {
+	if (lastEvent === "Email verified") {
 		return (
-			<BuildOutlinedIcon
+			<VerifiedUserOutlinedIcon
 				fontSize="small"
-				color="warning"
-			/>
-		);
-	}
-
-	if (normalizedEvent.includes("штраф")) {
-		return (
-			<ReceiptLongOutlinedIcon
-				fontSize="small"
-				color="error"
+				color="success"
 			/>
 		);
 	}
 
 	return (
-		<VerifiedUserOutlinedIcon
+		<HourglassTopOutlinedIcon
 			fontSize="small"
-			color="success"
+			color="warning"
 		/>
 	);
 }
 export function UsersPage() {
 	const location = useLocation();
-	const [users, setUsers] = useState<UserRecord[]>(() => getMockUsers());
+	const { user: currentUser } = useAuth();
+	const isAdmin = currentUser?.role === "admin";
+	const [deleteTarget, setDeleteTarget] = useState<UserRecord | null>(null);
+	const [actionError, setActionError] = useState("");
+	const [deleting, setDeleting] = useState(false);
+	const [users, setUsers] = useState<UserRecord[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState("");
 
@@ -127,13 +124,11 @@ export function UsersPage() {
 		getUsersWithVehicles()
 			.then((response: User[]) => {
 				if (!active) return;
-				setUsers([...getMockUsers(), ...response.map(toUserRecord)]);
+				setUsers(response.map(toUserRecord));
 			})
 			.catch(() => {
 				if (active)
-					setLoadError(
-						"Не вдалося завантажити користувачів. Спробуйте оновити сторінку."
-					);
+					setLoadError("Failed to load users. Try refreshing the page.");
 			})
 			.finally(() => {
 				if (active) setLoading(false);
@@ -149,11 +144,11 @@ export function UsersPage() {
 
 	const filteredUsers = useMemo(() => {
 		return users.filter((user) => {
-			const query = search.trim().toLocaleLowerCase("uk");
+			const query = search.trim().toLocaleLowerCase("en-US");
 			const matchesSearch =
 				!query ||
 				`${user.name} ${user.email} ${user.phone} ${user.id}`
-					.toLocaleLowerCase("uk")
+					.toLocaleLowerCase("en-US")
 					.includes(query);
 			const matchesStatus = status === "All" || user.status === status;
 			let matchesVehicles: boolean;
@@ -190,6 +185,25 @@ export function UsersPage() {
 		setPage(1);
 	};
 
+	async function confirmDelete() {
+		if (!deleteTarget) return;
+		setDeleting(true);
+		setActionError("");
+		try {
+			await deleteUser(deleteTarget.id);
+			setUsers((current) =>
+				current.filter((user) => user.id !== deleteTarget.id)
+			);
+			setDeleteTarget(null);
+		} catch {
+			setActionError(
+				"Failed to delete the user. Refresh the list and try again."
+			);
+		} finally {
+			setDeleting(false);
+		}
+	}
+
 	const now = new Date();
 
 	const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -200,6 +214,14 @@ export function UsersPage() {
 
 		return createdAt >= startOfMonth && createdAt < startOfNextMonth;
 	}).length;
+	const activeUsers = users.filter((user) => user.status === "Active").length;
+	const usersWithVehicles = users.filter((user) => user.vehicles > 0).length;
+	const activeUserPercentage = users.length
+		? (activeUsers / users.length) * 100
+		: 0;
+	const vehicleCoveragePercentage = users.length
+		? (usersWithVehicles / users.length) * 100
+		: 0;
 
 	function toUserRecord(user: User): UserRecord {
 		const name = user.email.split("@")[0].replace(/[._-]+/g, " ");
@@ -211,14 +233,14 @@ export function UsersPage() {
 			vehicles: user.vehicles?.length ?? 0,
 			status: user.emailVerified ? "Active" : "AwaitingConfirmation",
 			lastEvent: user.emailVerified
-				? "Email підтверджено"
-				: "Очікує підтвердження email",
+				? "Email verified"
+				: "Email verification pending",
 			initials: name
 				.split(" ")
 				.map((part) => part[0] ?? "")
 				.join("")
 				.slice(0, 2)
-				.toLocaleUpperCase("uk"),
+				.toLocaleUpperCase("en-US"),
 			role: user.role.charAt(0).toUpperCase() + user.role.slice(1),
 			updatedAt: user.updatedAt,
 			createdAt: user.createdAt,
@@ -245,36 +267,39 @@ export function UsersPage() {
 						color="primary.light"
 						sx={{ letterSpacing: ".12em", fontWeight: 700 }}
 					>
-						01 / РЕЄСТР ОНОВЛЕНО ЩОЙНО
+						01 / REGISTRY UPDATED JUST NOW
 					</Typography>
 					<Typography
 						variant="h4"
 						sx={{ mt: 0.5 }}
 					>
-						Користувачі
+						Users
 					</Typography>
 					<Typography
 						color="text.secondary"
 						sx={{ mt: 0.75 }}
 					>
-						Управління власниками та водіями транспортних засобів
+						Manage vehicle owners and drivers
 					</Typography>
 				</Box>
-				<Button
-					component={RouterLink}
-					to="/users/new"
-					variant="contained"
-					startIcon={<AddIcon />}
-					sx={{ whiteSpace: "nowrap" }}
-				>
-					Create user
-				</Button>
+				{isAdmin && (
+					<Button
+						component={RouterLink}
+						to="/users/new"
+						variant="contained"
+						startIcon={<AddIcon />}
+						sx={{ whiteSpace: "nowrap" }}
+					>
+						Create user
+					</Button>
+				)}
 			</Box>
 			{location.state?.created && (
 				<Alert severity="success">
-					Користувача створено. Запис збережено в локальному мок-сховищі.
+					Account created. A verification email has been sent.
 				</Alert>
 			)}
+			{actionError && <Alert severity="error">{actionError}</Alert>}
 
 			<Stack
 				direction="row"
@@ -283,34 +308,28 @@ export function UsersPage() {
 				<MetricCard
 					title="All users"
 					value={users.length.toString()}
-					caption={`↑ ${newUsersThisMonth}% per month`}
+					caption={`${newUsersThisMonth} new this month`}
 					icon={<GroupOutlinedIcon />}
 					color="#60a5fa"
 				/>
 				<MetricCard
 					title="Active"
-					value={users
-						.filter((user) => user.status === "Active")
-						.length.toString()}
-					caption={`${(users.filter((user) => user.status === "Active").length / users.length).toFixed(1)}% of all`}
+					value={activeUsers.toString()}
+					caption={`${activeUserPercentage.toFixed(1)}% of all users`}
 					icon={<VerifiedUserOutlinedIcon />}
 					color="#34d399"
 				/>
 				<MetricCard
-					title="З прив'язаними транспортним засобом"
-					value="942"
-					caption="75.4% coverage"
+					title="Users with vehicles"
+					value={usersWithVehicles.toString()}
+					caption={`${vehicleCoveragePercentage.toFixed(1)}% of all users`}
 					icon={<DirectionsCarOutlinedIcon />}
 					color="#a78bfa"
 				/>
 				<MetricCard
 					title="Awaiting confirmation"
 					value={users
-						.filter(
-							(user) =>
-								user.status === "AwaitingConfirmation" ||
-								user.lastEvent != "EmailVerification"
-						)
+						.filter((user) => user.status === "AwaitingConfirmation")
 						.length.toString()}
 					caption="Require attention"
 					icon={<HourglassTopOutlinedIcon />}
@@ -332,7 +351,7 @@ export function UsersPage() {
 						role="status"
 						sx={{ p: 2 }}
 					>
-						Завантаження користувачів…
+						Loading users…
 					</Typography>
 				)}
 				<Box
@@ -346,7 +365,7 @@ export function UsersPage() {
 				>
 					<TextField
 						size="small"
-						placeholder="Пошук за ім'ям, телефоном або email"
+						placeholder="Search by name, phone, or email"
 						value={search}
 						onChange={(event) => {
 							setSearch(event.target.value);
@@ -413,7 +432,7 @@ export function UsersPage() {
 							<TableRow>
 								<TableCell>User</TableCell>
 								<TableCell>Role</TableCell>
-								<TableCell>Кількість ТЗ</TableCell>
+								<TableCell>Vehicle count</TableCell>
 								<TableCell>Status</TableCell>
 								<TableCell>Verified Email</TableCell>
 								<TableCell align="right">Actions</TableCell>
@@ -488,17 +507,31 @@ export function UsersPage() {
 											sx={{ justifyContent: "flex-end" }}
 										>
 											<IconButton
+												component={RouterLink}
+												to={`/users/${user.id}`}
 												size="small"
-												aria-label={`Переглянути ${user.name}`}
+												aria-label={`View ${user.name}`}
 											>
 												<VisibilityOutlinedIcon fontSize="small" />
 											</IconButton>
 											<IconButton
+												component={RouterLink}
+												to={`/users/${user.id}/edit`}
 												size="small"
-												aria-label={`Редагувати ${user.name}`}
+												aria-label={`Edit ${user.name}`}
 											>
 												<EditOutlinedIcon fontSize="small" />
 											</IconButton>
+											{isAdmin && currentUser?.id !== user.id && (
+												<IconButton
+													size="small"
+													color="error"
+													aria-label={`Delete ${user.name}`}
+													onClick={() => setDeleteTarget(user)}
+												>
+													<DeleteOutlinedIcon fontSize="small" />
+												</IconButton>
+											)}
 										</Stack>
 									</TableCell>
 								</TableRow>
@@ -511,13 +544,13 @@ export function UsersPage() {
 										sx={{ py: 6 }}
 									>
 										<Typography color="text.secondary">
-											За цими умовами користувачів не знайдено
+											No users match these criteria
 										</Typography>
 										<Button
 											onClick={resetFilters}
 											sx={{ mt: 1 }}
 										>
-											Скинути фільтри
+											Reset filters
 										</Button>
 									</TableCell>
 								</TableRow>
@@ -538,9 +571,9 @@ export function UsersPage() {
 					}}
 				>
 					<Typography variant="body2">
-						Показано {filteredUsers.length ? (page - 1) * PAGE_SIZE + 1 : 0}–
-						{Math.min(page * PAGE_SIZE, filteredUsers.length)} із{" "}
-						{filteredUsers.length} користувачів
+						Showing {filteredUsers.length ? (page - 1) * PAGE_SIZE + 1 : 0}–
+						{Math.min(page * PAGE_SIZE, filteredUsers.length)} of{" "}
+						{filteredUsers.length} users
 					</Typography>
 					<Pagination
 						count={pageCount}
@@ -551,6 +584,33 @@ export function UsersPage() {
 					/>
 				</Stack>
 			</Card>
+			<Dialog
+				open={Boolean(deleteTarget)}
+				onClose={() => !deleting && setDeleteTarget(null)}
+			>
+				<DialogTitle>Delete user?</DialogTitle>
+				<DialogContent>
+					The account {deleteTarget?.email} will be deleted. This action cannot
+					be undone.
+				</DialogContent>
+				<DialogActions>
+					<Button
+						onClick={() => setDeleteTarget(null)}
+						disabled={deleting}
+					>
+						Cancel
+					</Button>
+					<Button
+						color="error"
+						variant="contained"
+						onClick={() => void confirmDelete()}
+						disabled={deleting}
+						startIcon={<DeleteOutlinedIcon />}
+					>
+						{deleting ? "Deleting…" : "Delete"}
+					</Button>
+				</DialogActions>
+			</Dialog>
 		</Stack>
 	);
 }

@@ -2,6 +2,7 @@ import {
 	Body,
 	Controller,
 	Delete,
+	ForbiddenException,
 	Get,
 	Param,
 	ParseUUIDPipe,
@@ -40,6 +41,18 @@ export class UsersController {
 		return this.usersService.updateEmail(user.id, dto.email);
 	}
 
+	@Patch(":id/email")
+	updateUserEmail(
+		@CurrentUser() user: User,
+		@Param("id") id: string,
+		@Body() dto: UpdateUserEmailDto
+	) {
+		if (user.id !== id && user.role !== Role.admin) {
+			throw new ForbiddenException("Only admins can update another user");
+		}
+		return this.usersService.updateEmail(id, dto.email);
+	}
+
 	@Patch("me/password")
 	updatePassword(
 		@CurrentUser() user: User,
@@ -53,6 +66,12 @@ export class UsersController {
 		return this.usersService.getVehicles(user.id);
 	}
 
+	@Get(":id/vehicles")
+	getVehiclesForUser(@CurrentUser() user: User, @Param("id") id: string) {
+		this.assertSelfOrAdmin(user, id);
+		return this.usersService.getVehicles(id);
+	}
+
 	@Get("me/vehicles/:vehicleId")
 	getVehicleByUser(
 		@CurrentUser() user: User,
@@ -61,9 +80,29 @@ export class UsersController {
 		return this.usersService.getVehicleByUser(vehicleId, user.id);
 	}
 
+	@Get(":id/vehicles/:vehicleId")
+	getVehicleForUser(
+		@CurrentUser() user: User,
+		@Param("id") id: string,
+		@Param("vehicleId", new ParseUUIDPipe({ version: "all" })) vehicleId: string
+	) {
+		this.assertSelfOrAdmin(user, id);
+		return this.usersService.getVehicleByUser(vehicleId, id);
+	}
+
 	@Post("me/vehicles")
 	createVehicle(@CurrentUser() user: User, @Body() dto: CreateVehicleDto) {
 		return this.usersService.createVehicleForUser(user.id, dto);
+	}
+
+	@Post(":id/vehicles")
+	createVehicleForUser(
+		@CurrentUser() user: User,
+		@Param("id") id: string,
+		@Body() dto: CreateVehicleDto
+	) {
+		this.assertSelfOrAdmin(user, id);
+		return this.usersService.createVehicleForUser(id, dto);
 	}
 
 	@Patch("me/vehicles/:vehicleId")
@@ -74,6 +113,18 @@ export class UsersController {
 		@Body() dto: UpdateVehicleDto
 	) {
 		return this.usersService.updateVehicleForUser(user.id, vehicleId, dto);
+	}
+
+	@Patch(":id/vehicles/:vehicleId")
+	updateVehicleForUser(
+		@CurrentUser() user: User,
+		@Param("id") id: string,
+		@Param("vehicleId", new ParseUUIDPipe({ version: "all" }))
+		vehicleId: string,
+		@Body() dto: UpdateVehicleDto
+	) {
+		this.assertSelfOrAdmin(user, id);
+		return this.usersService.updateVehicleForUser(id, vehicleId, dto);
 	}
 
 	@Delete("me/vehicles/:vehicleId")
@@ -97,14 +148,32 @@ export class UsersController {
 	@Patch(":id/role")
 	@UseGuards(RolesGuard)
 	@Roles(Role.admin)
-	updateUser(@Param("id") id: string, @Body() dto: UpdateUserRoleDto) {
+	updateUser(
+		@CurrentUser() user: User,
+		@Param("id") id: string,
+		@Body() dto: UpdateUserRoleDto
+	) {
+		if (user.id === id) {
+			throw new ForbiddenException("You cannot change your own role");
+		}
 		return this.usersService.updateUserRole(id, dto);
 	}
 
 	@Delete(":id")
 	@UseGuards(RolesGuard)
 	@Roles(Role.admin)
-	remove(@Param("id") id: string) {
+	remove(@CurrentUser() user: User, @Param("id") id: string) {
+		if (user.id === id) {
+			throw new ForbiddenException("You cannot delete your own account");
+		}
 		return this.usersService.remove(id);
+	}
+
+	private assertSelfOrAdmin(user: User, targetId: string) {
+		if (user.id !== targetId && user.role !== Role.admin) {
+			throw new ForbiddenException(
+				"Only admins can manage another user's vehicles"
+			);
+		}
 	}
 }

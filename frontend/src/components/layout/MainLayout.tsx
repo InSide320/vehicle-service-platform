@@ -12,8 +12,12 @@ import {
 import SearchIcon from "@mui/icons-material/Search";
 import { Outlet } from "react-router-dom";
 import { Sidebar } from "./Sidebar/Sidebar";
+import { useAuth } from "../../pages/auth/AuthContext";
 
 export const MainLayout = () => {
+	const { user } = useAuth();
+	const displayName = user?.email ?? "User";
+	const initials = displayName.slice(0, 2).toLocaleUpperCase("en-US");
 	return (
 		<Box
 			sx={{
@@ -39,7 +43,7 @@ export const MainLayout = () => {
 					<Toolbar sx={{ gap: 2, minHeight: "68px !important" }}>
 						<TextField
 							size="small"
-							placeholder="Пошук у FleetMQ"
+							placeholder="Search FleetMQ"
 							sx={{ width: { xs: "100%", sm: 340 } }}
 							slotProps={{
 								input: {
@@ -65,13 +69,13 @@ export const MainLayout = () => {
 									fontSize: 13,
 								}}
 							>
-								АД
+								{initials}
 							</Avatar>
 							<Typography
 								variant="body2"
 								sx={{ display: { xs: "none", sm: "block" } }}
 							>
-								Адміністратор
+								{displayName}
 							</Typography>
 						</Stack>
 					</Toolbar>
@@ -80,7 +84,8 @@ export const MainLayout = () => {
 					component="main"
 					sx={{ flexGrow: 1, p: { xs: 2, md: 3 }, overflow: "auto" }}
 				>
-					<Outlet /> {/* Тут автоматично монтуються /vehicles, /users тощо */}
+					<Outlet />{" "}
+					{/* Routes such as /vehicles and /users are rendered here */}
 				</Box>
 			</Box>
 		</Box>
